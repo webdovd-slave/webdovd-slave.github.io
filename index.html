@@ -1,0 +1,572 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f0f0f">
+  <title>DVD prepare-se — coleção de vídeos</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: Arial, Helvetica, sans-serif;
+      background: #0f0f0f;
+      color: #f1f1f1;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      --muted: #aaa;
+      --surface: #1b1b1b;
+      --border: #303030;
+      --accent: #00ff62;
+    }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .topbar {
+      position: sticky;
+      z-index: 2;
+      top: 0;
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      height: 64px;
+      padding: 0 5%;
+      background: #0f0f0f;
+      border-bottom: 1px solid #222;
+    }
+
+    .brand {
+      display: flex;
+      flex: 0 0 auto;
+      align-items: center;
+      gap: 9px;
+      color: #f1f1f1;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 30px;
+      height: 30px;
+      flex: 0 0 auto;
+      place-items: center;
+    }
+
+    .brand-mark img { display: block; width: 28px; height: 28px; filter: invert(1); }
+
+    .search {
+      display: flex;
+      width: min(560px, 100%);
+      height: 40px;
+      margin: 0 auto;
+    }
+
+    .search input {
+      width: 100%;
+      min-width: 0;
+      padding: 0 16px;
+      color: #f1f1f1;
+      background: #121212;
+      border: 1px solid #333;
+      border-radius: 22px 0 0 22px;
+      outline: none;
+    }
+
+    .search input:focus { border-color: #555; }
+
+    .search button {
+      display: grid;
+      width: 62px;
+      flex: 0 0 auto;
+      place-items: center;
+      background: #282828;
+      border: 1px solid #333;
+      border-left: 0;
+      border-radius: 0 22px 22px 0;
+      cursor: pointer;
+    }
+
+    .search button svg { width: 19px; fill: #eee; }
+    .topbar-spacer { width: 100px; flex: 0 0 auto; }
+
+    main {
+      width: min(1500px, 100%);
+      margin: 0 auto;
+      padding: 28px 5% 48px;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 370px;
+      align-items: start;
+      gap: 25px;
+    }
+
+    .player {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #050505;
+      border-radius: 12px;
+    }
+
+    .player-info { padding-top: 18px; }
+    h1 { margin: 0 0 10px; font-size: clamp(20px, 2.2vw, 25px); line-height: 1.3; }
+    .meta { color: var(--muted); font-size: 14px; }
+    .channel-row { display: flex; align-items: center; gap: 12px; margin: 20px 0; }
+
+    .channel-avatar {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      flex: 0 0 auto;
+      place-items: center;
+      color: #fff;
+      background: #383838;
+      border-radius: 50%;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .channel-avatar img { width: 27px; height: 27px; filter: invert(1); }
+
+    .channel-name { font-size: 15px; font-weight: 700; }
+    .channel-caption { margin-top: 4px; color: var(--muted); font-size: 12px; }
+    .archive-link {
+      margin-left: auto;
+      padding: 10px 15px;
+      color: #fff;
+      background: #272727;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .archive-link:hover, .queue-controls button:hover { background: #393939; }
+    .description {
+      padding: 14px 16px;
+      color: #ddd;
+      background: #1c1c1c;
+      border-radius: 12px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .description a { color: #9ecbff; }
+    .queue {
+      overflow: hidden;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    .queue-heading { padding: 16px 16px 12px; }
+    .queue-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .queue h2 { margin: 0; font-size: 16px; }
+    .queue-count { color: var(--muted); font-size: 12px; }
+    .queue-controls { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+    .queue-controls button {
+      padding: 7px 10px;
+      background: #272727;
+      border: 0;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+
+    .autoplay { display: flex; align-items: center; gap: 7px; margin-left: auto; color: #ddd; font-size: 12px; }
+    .autoplay input { accent-color: var(--accent); }
+    .video-list { max-height: min(690px, calc(100vh - 220px)); overflow: auto; }
+
+    .video-item {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 132px minmax(0, 1fr);
+      gap: 10px;
+      padding: 9px 10px;
+      color: inherit;
+      text-align: left;
+      background: transparent;
+      border: 0;
+      cursor: pointer;
+    }
+
+    .video-item:hover, .video-item[aria-current="true"] { background: #292929; }
+
+    .thumbnail {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 75% 20%, hsl(var(--poster-hue, 12) 65% 42% / .7) 0, transparent 48%),
+        linear-gradient(135deg, hsl(var(--poster-hue, 12) 35% 22%), #111 78%);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .thumbnail::before {
+      position: absolute;
+      top: 50%;
+      right: -15%;
+      width: 85%;
+      height: 1px;
+      content: "";
+      background: #ffffff30;
+      transform: rotate(-35deg);
+    }
+
+    .poster-kicker {
+      z-index: 1;
+      color: #ffffffb8;
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+
+    .poster-title {
+      z-index: 1;
+      display: -webkit-box;
+      max-width: 90%;
+      overflow: hidden;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.15;
+      text-shadow: 0 1px 5px #0009;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+    }
+
+    .poster-play {
+      position: absolute;
+      top: 50%;
+      right: 7px;
+      display: grid;
+      width: 21px;
+      height: 21px;
+      place-items: center;
+      padding-left: 1px;
+      color: white;
+      background: #0008;
+      border: 1px solid #ffffff70;
+      border-radius: 50%;
+      font-size: 8px;
+      transform: translateY(-50%);
+    }
+
+    .thumbnail-duration {
+      position: absolute;
+      right: 5px;
+      bottom: 5px;
+      padding: 3px 5px;
+      color: white;
+      background: #000c;
+      border-radius: 3px;
+      font-size: 10px;
+    }
+
+    .video-copy { min-width: 0; padding-top: 2px; }
+    .video-title {
+      display: -webkit-box;
+      overflow: hidden;
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.4;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+
+    .video-subtitle { margin-top: 6px; color: var(--muted); font-size: 11px; }
+    .message { padding: 28px 18px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .message.error { color: #ffaaaa; }
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 1050px) {
+      .layout { grid-template-columns: minmax(0, 1fr) 330px; gap: 18px; }
+      .video-item { grid-template-columns: 115px minmax(0, 1fr); }
+    }
+
+    @media (max-width: 760px) {
+      .topbar { height: 58px; gap: 14px; padding: 0 16px; }
+      .brand { font-size: 0; }
+      .brand-mark { width: 34px; height: 24px; }
+      .topbar-spacer { display: none; }
+      .search { height: 38px; }
+      .search button { width: 48px; }
+      main { padding: 16px 0 32px; }
+      .layout { display: flex; flex-direction: column; gap: 22px; }
+      .watch-column, .queue { width: 100%; }
+      .player { border-radius: 0; }
+      .player-info { padding: 16px; }
+      .queue { border-right: 0; border-left: 0; border-radius: 0; }
+      .video-list { max-height: none; }
+      .video-item { grid-template-columns: minmax(125px, 36%) minmax(0, 1fr); padding: 9px 16px; }
+      .queue-heading { padding-right: 16px; padding-left: 16px; }
+    }
+
+    @media (max-width: 420px) {
+      .channel-row { flex-wrap: wrap; }
+      .archive-link { margin-left: 54px; }
+      .video-item { grid-template-columns: 125px minmax(0, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="DVD prepare-se, início">
+      <span class="brand-mark" aria-hidden="true">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c0/Biohazard_symbol.svg" alt="">
+      </span>
+      DVD prepare-se
+    </a>
+    <form class="search" role="search" id="search-form">
+      <label class="sr-only" for="search-input">Buscar vídeos</label>
+      <input id="search-input" type="search" placeholder="Buscar na coleção" autocomplete="off">
+      <button type="submit" aria-label="Buscar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27a6.5 6.5 0 1 0-.71.71l.27.28v.78L20 21.49 21.49 20zm-5 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9"/></svg>
+      </button>
+    </form>
+    <span class="topbar-spacer" aria-hidden="true"></span>
+  </header>
+
+  <main>
+    <div class="layout">
+      <section class="watch-column" aria-label="Reprodutor de vídeo">
+        <video class="player" id="player" controls playsinline preload="metadata">
+          Seu navegador não consegue reproduzir este vídeo.
+        </video>
+        <div class="player-info">
+          <h1 id="current-title">Carregando coleção...</h1>
+          <div class="meta" id="current-meta">Conectando ao Internet Archive</div>
+          <div class="channel-row">
+            <div class="channel-avatar" aria-hidden="true">
+              <img src="https://upload.wikimedia.org/wikipedia/commons/c/c0/Biohazard_symbol.svg" alt="">
+            </div>
+            <div>
+              <div class="channel-name">Verdade Oculta — Prepare-se</div>
+              <div class="channel-caption">Coleção hospedada pelo Internet Archive</div>
+            </div>
+            <a class="archive-link" id="archive-link" href="https://archive.org/details/dvds-verdade-oculta-prepare-se-rubens-sodre-colecao-completa" target="_blank" rel="noopener noreferrer">Ver no Archive.org</a>
+          </div>
+          <div class="description">
+            Os vídeos são reproduzidos diretamente do Internet Archive. Esta página apenas organiza os arquivos para facilitar a navegação.
+          </div>
+        </div>
+      </section>
+
+      <aside class="queue" aria-label="Lista de vídeos">
+        <div class="queue-heading">
+          <div class="queue-title-row">
+            <h2>Prepare-se: coleção completa</h2>
+            <span class="queue-count" id="queue-count"></span>
+          </div>
+          <div class="queue-controls">
+            <button type="button" id="previous-button" aria-label="Vídeo anterior">Anterior</button>
+            <button type="button" id="next-button" aria-label="Próximo vídeo">Próximo</button>
+            <label class="autoplay"><input id="autoplay" type="checkbox" checked> Reprodução automática</label>
+          </div>
+        </div>
+        <div class="video-list" id="video-list" aria-live="polite">
+          <div class="message" id="loading-message">Carregando os vídeos da coleção...</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const ITEM_ID = "dvds-verdade-oculta-prepare-se-rubens-sodre-colecao-completa";
+      const ITEM_URL = `https://archive.org/details/${ITEM_ID}`;
+      const API_URL = `https://archive.org/metadata/${ITEM_ID}`;
+      const player = document.getElementById("player");
+      const title = document.getElementById("current-title");
+      const meta = document.getElementById("current-meta");
+      const list = document.getElementById("video-list");
+      const count = document.getElementById("queue-count");
+      const search = document.getElementById("search-input");
+      const autoplay = document.getElementById("autoplay");
+      let videos = [];
+      let currentIndex = -1;
+
+      function formatDuration(seconds) {
+        const total = Math.floor(Number(seconds));
+        if (!Number.isFinite(total) || total < 0) return "";
+        const hours = Math.floor(total / 3600);
+        const minutes = Math.floor((total % 3600) / 60);
+        const remainder = total % 60;
+        return hours
+          ? `${hours}:${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`
+          : `${minutes}:${String(remainder).padStart(2, "0")}`;
+      }
+
+      function chooseVideoFiles(files) {
+        const byNumber = new Map();
+        for (const file of files) {
+          const match = file.name.match(/^DVD PREPARE-SE\s+(\d+)(\.ia)?\.mp4$/i);
+          if (!match) continue;
+
+          const number = Number(match[1]);
+          if (number < 1 || number > 66) continue;
+          const candidate = { number, file };
+          const existing = byNumber.get(number);
+          const isIaDerivative = Boolean(match[2]);
+          const existingIsIaDerivative = existing && /\.ia\.mp4$/i.test(existing.file.name);
+          const hasPreferredPadding = number < 10 && match[1].length === 2;
+          const existingHasPreferredPadding = existing && number < 10 && new RegExp(` ${String(number).padStart(2, "0")}\\.mp4$`, "i").test(existing.file.name);
+
+          if (
+            !existing ||
+            (existingIsIaDerivative && !isIaDerivative) ||
+            (existingIsIaDerivative === isIaDerivative && hasPreferredPadding && !existingHasPreferredPadding)
+          ) {
+            byNumber.set(number, candidate);
+          }
+        }
+        return Array.from(byNumber.values()).sort((a, b) => a.number - b.number);
+      }
+
+      function showMessage(message, isError) {
+        list.replaceChildren();
+        const notice = document.createElement("div");
+        notice.className = isError ? "message error" : "message";
+        notice.textContent = message;
+        list.append(notice);
+      }
+
+      function renderList() {
+        const query = search.value.trim().toLocaleLowerCase("pt-BR");
+        const filtered = videos.filter(video => video.title.toLocaleLowerCase("pt-BR").includes(query));
+        list.replaceChildren();
+
+        if (filtered.length === 0) {
+          showMessage(query ? "Nenhum vídeo encontrado para essa busca." : "Não há vídeos para exibir.", false);
+          return;
+        }
+
+        for (const video of filtered) {
+          const button = document.createElement("button");
+          button.type = "button";
+          button.className = "video-item";
+          button.setAttribute("aria-current", String(videos.indexOf(video) === currentIndex));
+
+          const thumbnail = document.createElement("span");
+          thumbnail.className = "thumbnail";
+          thumbnail.setAttribute("aria-hidden", "true");
+          const hue = (videos.indexOf(video) * 47 + 12) % 360;
+          thumbnail.style.setProperty("--poster-hue", `${hue}`);
+          const kicker = document.createElement("span");
+          kicker.className = "poster-kicker";
+          kicker.textContent = "Verdade Oculta · Prepare-se";
+          const posterTitle = document.createElement("span");
+          posterTitle.className = "poster-title";
+          posterTitle.textContent = video.title;
+          const playMark = document.createElement("span");
+          playMark.className = "poster-play";
+          playMark.setAttribute("aria-hidden", "true");
+          playMark.textContent = "▶";
+          thumbnail.append(kicker, posterTitle, playMark);
+          if (video.duration) {
+            const duration = document.createElement("span");
+            duration.className = "thumbnail-duration";
+            duration.textContent = formatDuration(video.duration);
+            thumbnail.append(duration);
+          }
+
+          const copy = document.createElement("span");
+          copy.className = "video-copy";
+          const videoTitle = document.createElement("span");
+          videoTitle.className = "video-title";
+          videoTitle.textContent = video.title;
+          const subtitle = document.createElement("span");
+          subtitle.className = "video-subtitle";
+          subtitle.textContent = "Verdade Oculta — Prepare-se";
+          copy.append(videoTitle, subtitle);
+          button.append(thumbnail, copy);
+          button.addEventListener("click", () => selectVideo(videos.indexOf(video), true));
+          list.append(button);
+        }
+      }
+
+      function selectVideo(index, shouldPlay) {
+        if (index < 0 || index >= videos.length) return;
+        currentIndex = index;
+        const video = videos[index];
+        title.textContent = video.title;
+        meta.textContent = `${index + 1} de ${videos.length} vídeos${video.duration ? ` · ${formatDuration(video.duration)}` : ""}`;
+        player.src = `https://archive.org/download/${ITEM_ID}/${encodeURIComponent(video.file.name)}`;
+        player.load();
+        renderList();
+        if (shouldPlay) {
+          player.play().catch(() => {
+            meta.textContent = "Não foi possível iniciar a reprodução. Tente novamente no player.";
+          });
+        }
+      }
+
+      function showVideoError() {
+        if (currentIndex < 0) return;
+        meta.textContent = "Não foi possível carregar este vídeo. Tente novamente ou abra a coleção no Archive.org.";
+      }
+
+      document.getElementById("search-form").addEventListener("submit", event => event.preventDefault());
+      search.addEventListener("input", renderList);
+      document.getElementById("previous-button").addEventListener("click", () => selectVideo(currentIndex - 1, true));
+      document.getElementById("next-button").addEventListener("click", () => selectVideo(currentIndex + 1, true));
+      player.addEventListener("ended", () => {
+        if (autoplay.checked && currentIndex < videos.length - 1) selectVideo(currentIndex + 1, true);
+      });
+      player.addEventListener("error", showVideoError);
+
+      fetch(API_URL)
+        .then(response => {
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          return response.json();
+        })
+        .then(data => {
+          if (!Array.isArray(data.files)) throw new Error("A resposta do Archive.org não contém a lista de arquivos.");
+          videos = chooseVideoFiles(data.files).map(({ number, file }) => ({
+            number,
+            file,
+            title: `DVD Prepare-se ${String(number).padStart(2, "0")}`,
+            duration: file.length
+          }));
+
+          if (videos.length !== 66) {
+            throw new Error(`A coleção retornou ${videos.length} de 66 vídeos esperados.`);
+          }
+
+          count.textContent = `${videos.length} vídeos`;
+          selectVideo(0, false);
+        })
+        .catch(error => {
+          console.error("Falha ao carregar os vídeos do Internet Archive:", error);
+          title.textContent = "Não foi possível carregar a coleção";
+          meta.textContent = "Verifique sua conexão e tente novamente.";
+          count.textContent = "";
+          showMessage("A lista de vídeos não pôde ser carregada. Confira sua conexão ou abra a coleção diretamente no Internet Archive.", true);
+        });
+    })();
+  </script>
+</body>
+</html>
