@@ -1,8 +1,7 @@
-const CACHE_NAME = "dvd-prepare-se-v1";
+const CACHE_NAME = "dvd-prepare-se-v2";
 const APP_SHELL = [
   "./",
   "./index.html",
-  "./videos.json",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
