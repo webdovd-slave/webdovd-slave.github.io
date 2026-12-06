@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f0f0f">
-  <title>DVD prepare-se — coleção de vídeos</title>
+  <title>Prepare-se — coleção de vídeos</title>
   <style>
     :root {
       color-scheme: dark;
@@ -334,11 +334,11 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="DVD prepare-se, início">
+    <a class="brand" href="#" aria-label="Prepare-se, início">
       <span class="brand-mark" aria-hidden="true">
         <img src="https://upload.wikimedia.org/wikipedia/commons/c/c0/Biohazard_symbol.svg" alt="">
       </span>
-      DVD prepare-se
+      Prepare-se
     </a>
     <form class="search" role="search" id="search-form">
       <label class="sr-only" for="search-input">Buscar vídeos</label>
@@ -548,7 +548,7 @@
           videos = chooseVideoFiles(data.files).map(({ number, file }) => ({
             number,
             file,
-            title: `DVD Prepare-se ${String(number).padStart(2, "0")}`,
+            title: `Prepare-se ${String(number).padStart(2, "0")}`,
             duration: file.length
           }));
 
