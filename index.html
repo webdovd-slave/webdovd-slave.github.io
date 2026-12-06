@@ -4,7 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f0f0f">
+<<<<<<< HEAD
   <title>Prepare-se — coleção de vídeos</title>
+=======
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <title>DVD prepare-se — coleção de vídeos</title>
+>>>>>>> 77736af991e43ae1d61d9160fed1f329f43294d7
   <style>
     :root {
       color-scheme: dark;
@@ -567,6 +577,14 @@
           showMessage("A lista de vídeos não pôde ser carregada. Confira sua conexão ou abra a coleção diretamente no Internet Archive.", true);
         });
     })();
+
+    if ("serviceWorker" in navigator) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.warn("Falha ao registrar Service Worker:", error);
+        });
+      });
+    }
   </script>
 </body>
 </html>
