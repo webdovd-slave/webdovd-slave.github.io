@@ -1,23 +1,37 @@
 # Prepare-se
 
-Página estática para assistir e pesquisar os 66 vídeos da coleção no Internet Archive.
+Página estática para assistir e pesquisar os 66 vídeos da coleção "Verdade Oculta — Prepare-se", hospedada no Internet Archive.
 
-## Como usar
+Publicada pelo GitHub Pages em https://prepare-se.vvitordantas.com.br.
 
-Abra `index.html` no navegador com conexão à internet. A página carrega a lista de arquivos pela API pública do Internet Archive e reproduz os vídeos diretamente de lá; não hospeda nem baixa cópias.
+## Como funciona
 
-A pasta HML é uma cópia da página principal que também exibe os vídeos extras cadastrados em `videos.json`. A página principal (`index.html`) não usa esse arquivo e permanece independente.
+A página carrega a lista de arquivos pela API pública do Internet Archive e reproduz os vídeos diretamente de lá; não hospeda nem baixa cópias. Tem busca por título, botões de anterior/próximo e reprodução automática do vídeo seguinte.
 
-Para cadastrar um vídeo extra, edite `videos.json` e acrescente um objeto com nome, descrição e URL direta para o arquivo de vídeo:
+Também é um PWA: pode ser instalada no celular ou no computador. O Service Worker (`sw.js`) guarda em cache a página, o manifesto e os ícones, para que a interface abra mesmo sem conexão. Os vídeos sempre exigem internet.
 
-```json
-[
-  {
-    "name": "Nome do vídeo",
-    "description": "Descrição do vídeo",
-    "url": "https://exemplo.com/video.mp4"
-  }
-]
+## Arquivos
+
+- `index.html` — a página inteira (HTML, CSS e JavaScript, sem dependências nem build).
+- `manifest.webmanifest` — configuração do app instalável.
+- `sw.js` — Service Worker com o cache da interface.
+- `icons/` — ícones do app.
+- `CNAME` — domínio próprio do GitHub Pages.
+
+## Como rodar localmente
+
+Abra `index.html` no navegador com conexão à internet. Para testar o Service Worker e a instalação como app, sirva a pasta por HTTP, por exemplo:
+
+```bash
+python3 -m http.server 8000
 ```
 
-Separe vários objetos por vírgula e mantenha o JSON válido. A URL deve apontar para um vídeo reproduzível pelo navegador, como MP4 ou WebM. Para que `index.html` da pasta HML consiga ler `videos.json`, sirva os arquivos pelo mesmo site/servidor;
+e acesse http://localhost:8000.
+
+## Atualizações
+
+Ao alterar arquivos guardados em cache, aumente a versão de `CACHE_NAME` em `sw.js` para que os navegadores descartem o cache antigo.
+
+## Licença
+
+MIT — veja `LICENSE`.

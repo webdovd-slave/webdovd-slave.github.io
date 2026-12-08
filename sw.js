@@ -1,4 +1,4 @@
-const CACHE_NAME = "dvd-prepare-se-v2";
+const CACHE_NAME = "prepare-se-v3";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -35,9 +35,9 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML and videos.json so updates appear immediately;
+  // Network-first for HTML so updates appear immediately;
   // fall back to cache when offline.
-  if (request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/videos.json") || url.pathname.endsWith("/")) {
+  if (request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith("/")) {
     event.respondWith(
       fetch(request)
         .then(response => {
