@@ -172,6 +172,12 @@
     }
 
     .description a { color: #9ecbff; }
+    .video-description { margin-top: 14px; padding-top: 12px; border-top: 1px solid #2e2e2e; }
+    .video-description[hidden] { display: none; }
+    .video-description h2 { margin: 0 0 8px; font-size: 14px; }
+    .video-description p { margin: 0; }
+    .video-description ul { margin: 0; padding-left: 20px; }
+    .video-description li + li { margin-top: 4px; }
     .queue {
       overflow: hidden;
       border: 1px solid var(--border);
@@ -389,6 +395,11 @@
           </div>
           <div class="description">
             Os vídeos são reproduzidos diretamente do Internet Archive. Esta página apenas organiza os arquivos para facilitar a navegação.
+            <!-- Descrição específica do vídeo atual, preenchida pelo script -->
+            <div class="video-description" id="video-description" hidden>
+              <h2>Tópicos</h2>
+              <div id="video-description-body"></div>
+            </div>
           </div>
         </div>
       </section>
@@ -418,6 +429,78 @@
       const ITEM_URL = `https://archive.org/details/${ITEM_ID}`;
       const API_URL = `https://archive.org/metadata/${ITEM_ID}`;
       const EXPECTED_COUNT = 66;
+      // Tópicos de cada DVD (chave = número do vídeo). Itens separados por "; " viram lista;
+      // texto sem ";" aparece como parágrafo.
+      const DESCRIPTIONS = {
+        1: `As grandes corporações mundiais e seus símbolos; O sistema de ensino montado para emburricar o cidadão; Os ex-presidentes americanos fazendo sacrifício de crianças a Moloch; Imagens raras da invasão de Bohemia Grove e flagra na cremação de crianças; Reportagem da TV CBS comprovando parentesco de Obama, Bush e o Conde Drácula; Satanás e os pactos satânicos; Os Illuminati no Brasil; Evidências de que a Globo pertence aos Illuminati; Evidências da demolição controlada do WTC; Verdadeira razão da demolição do WTC (mega sacrifício).`,
+        2: `A farsa da ida à Lua com novas imagens e provas; Descrição sobre os Illuminati; Como a Globo faz propaganda de nova droga sem percebermos; A Globo e a deusa Ártemis (Diana dos Éfesos); A quem denunciar a Globo; Congresso americano obrigado a votar leis da Elite Global; Criação da FEMA; Construção de mais de 700 campos da FEMA; Os temíveis caixões da FEMA.`,
+        3: `Ônibus de evacuação maciça percorrem as ruas dos EUA; Trens da FEMA; Cristo Redentor sendo destruído em filme de Hollywood; Discurso de Bush 10 anos antes da queda do WTC; Lula presente à reunião de criação da Nova Ordem Mundial; Senhores do mundo criaram as duas Grandes Guerras; Como usam a mídia para convencer o povo sobre uma mentira; Repórter declara: não existe "Al Qaeda"; David Icke explica a regra de 3 (ação, reação, solução); A origem do símbolo da Globo; Os repórteres biônicos da TV; Líderes ingleses e americanos são todos parecidos; O jogo NWO Illuminati explicado; A carta "Mensagem subliminar"; A carta "Reescrevendo a História"; Congresso americano votando leis dos Illuminati (dublado); Cemitérios de enterro massivo sendo construídos; Rastros químicos cada dia mais constantes; Policial denuncia planos da Elite Global para campos da FEMA; Vídeo mostra detalhadamente os caixões da FEMA; A essência e a impressão - método matrix de controle; Garagens da FEMA com milhares de ônibus de evacuação; Aeroporto secreto no deserto de Mojave com aviões prontos.`,
+        4: `Como são feitas as vacinas; Operação OverWatch - americanos filmam movimentação da FEMA; O que a MTV pretende com suas mensagens terríveis; Mais imagens estranhas da queda do WTC; Por que o criador do Tamiflu tem nome bíblico; Papa pede união à Nova Ordem Mundial; Lula envia ministro à França pela NOM; Bases americanas na Colômbia e quarta Frota; Por que a TV noticia gripe suína com medo; Vacina da gripe suína já era anunciada em 1976 nos EUA; As Pedras Guias da Geórgia - 10 mandamentos da Elite Global; Poder de manipulação da mídia; Eugenia - origem, criadores e aplicação atual; A trapaça dos Rothschilds para dominar a Inglaterra; Exercícios da FEMA com exércitos do México, Canadá e Austrália; Jane Burgemeister denuncia plano de exterminar 3 bilhões; Bárbara Loe Fisher alerta sobre vacina da gripe suína; David Icke alerta sobre a vacina da gripe suína.`,
+        5: `Caos no sistema de saúde americano; Estados Unidos pode se desintegrar como a União Soviética; David Rockefeller fala sobre redução populacional; Illuminati e sua espiritualidade; De Ninrode aos jovens de Campinas (documentário próprio); O Método Illuminati; Codex Alimentarius em vigor desde 31/12/2009.`,
+        6: `Livro de 1948 que descrevia a prisão mundial com ajuda da TV; The Illuminati - assassinato de John e Bob Kennedy; Charlie Sheen questiona Obama sobre a farsa do WTC; Big Brother - como está o processo de implementação; A Globo tentando desmentir o "indesmentível".`,
+        7: `Vacina contra gripe suína na França será obrigatória; Seremos todos vigiados por satélite; Lei da vacina obrigatória nos EUA (Massachusetts); Economistas preveem dissolução dos EUA; Bill Gates convoca reunião secreta para redução populacional; Canal Verdade Oculta atinge primeiro lugar no YouTube; Mídia americana desesperada para manter povo manipulado; Codex Alimentarius - palestra da nutricionista.`,
+        8: `Arma acústica de longo alcance; A covardia promovida pelos bancos; O circo montado no mundo é quase inacreditável; A farsa do aquecimento global e as instituições; Por que o representante que você elege não te representa; O que é realmente a ONU; Um desenho profético (Walt Disney - anos 50).`,
+        9: `Tratado de Copenhague (Dezembro de 2009); A Brasília secreta (cidade pagã como no antigo Egito); O dinheiro que não existe; Como surgiu o banco; O que há de oculto pior que o juros cobrado; Por que os senhores do mundo têm que dizimar 80% da população; Ex-parceiro de Margareth Thatcher denunciou.`,
+        10: `A farsa do aquecimento global derreteu (Al Gore); A vacina e seu veneno (caso Desiree Jennings); A queda dos EUA e formação de milícias; O futebol - qual o segredo das competições; A nova arca (arca de Noé moderna); A propaganda oculta (Globo divulga remédio proibido); Quem é a mulher da nota?`,
+        11: `We Are The World - eles são o mundo (música e manipulação); Nanotecnologia; O fim do dinheiro vivo (dinheiro virtual); O monumento aos mortos (sacrifício aos deuses); A vacinação da França (H1N1); Michael Jackson e seus relatos sobre manipulação mundial; Globo levanta suspeita sobre o WTC.`,
+        12: `Alex Jones, um louco sóbrio (Infowars); A profecia dos peixes (Codex Alimentarius); A Globo procura se calçar (farsa do aquecimento global); Os desenhos falam a verdade; Vai acabar o dinheiro (papel e moeda); Morreu o presidente da Polônia que desobedeceu os Senhores do Mundo.`,
+        13: `Prova documental de que Lula fechou com os Illuminati; Revolta da Grécia - não existe mais dinheiro; Alex Jones sobre o caos na Grécia e risco para o Brasil; Como funciona o processo político (situação e oposição); Falta de referência: você paga mais de 300 reais por litro de tinta; Por que comerciais infantis apresentam cenas eróticas; Governo se preparando para obrigar informar sobre o que adquirimos; Ministro da saúde faz apologia ao sexo degenerado; Artistas brasileiros compõem músicas falando das Verdades Ocultas.`,
+        14: `O que perguntar aos políticos na campanha eleitoral; Mais símbolos satânicos nas marcas das grandes empresas; O grande segredo dos filmes, novelas e comerciais: O Fundo Verde; Controle através das leis - as cercas do curral e nós o gado; Você pode ser induzido ao erro com facilidade.`,
+        15: `Como proteger sua família das propagandas ilegais da Rede Globo; Método Illuminati de valorizar um produto e desvalorizar outro; Professor americano que ensina que WTC foi serviço interno; Alex Jones, Rima Laibow e David Icke denunciam ao Governador Jesse Ventura; Bill Gates abre o jogo e diz que vacinação é ótima forma de reduzir população; O sapo na água morna.`,
+        16: `Toda a verdade sobre o sistema religioso que impera no Brasil; Truques e segredos da manipulação religiosa; O que ensinam ao contrário do que está na escritura; Segmento gospel milionário regido por homens que superaram Satanás.`,
+        17: `Como os senhores do mundo "brincam" de Deus (chuva, sol, terremoto, tornado); A entidade espiritual contratada pelo governo para fazer ou não chover; Contratos assinados pelo governo aparecem neste DVD.`,
+        18: `Monumentos ao sexo nas vias, praças e logradouros públicos do planeta; A enorme vagina localizada no Centro de São Paulo; O pênis de Baal exposto nas capitais de todos os Estados do Brasil e do mundo.`,
+        19: `Agenda Global em andamento e alta velocidade; Codex Alimentarius - pessoas manipuladas para o pesadelo final (zumbis); Alerta oficial do governo americano através do Centro de Controle de Doenças; A farra do dinheiro nos templos protestantes: "Louvemos a Mamom"; Membro da CIA denuncia: "Os Rastros Químicos vão matar milhares"; Bin Laden foi morto? Quem é Bin Laden? As mentiras dos últimos 50 anos.`,
+        20: `Agenda Global e planos para os próximos meses com relação à Economia Mundial; Alguém que conviveu dentro da Elite Global expõe os planos (12 medidas para superar a crise); Temas atuais comentados pelo Irmão Rubens de forma didática.`,
+        21: `Crise financeira dos EUA e o aumento do limite da dívida; Banqueiros particulares (Illuminati) são quem emprestam; O Jogo Illuminati tem sequência - Bill Gates agora está de olho no Brasil.`,
+        22: `Como o povo reage à opressão financeira; Como a mídia noticia a reação pública; O real interesse dos Senhores do Mundo nas manifestações; Por que a TV divulga as manifestações como algo bonitinho.`,
+        23: `O Mitraísmo é um dos mais perfeitos disfarces já preparados pelos Senhores do Mundo . Inúmeras são as pessoas que adoram Mitra sem saber que o estão fazendo. Veja neste DVD Um relato detalhado sobre o Principal Culto Romano que já existia Séculos antes do Salvador e que continua hoje sendo o mais influente culto religioso. Aprenda a observar os noticiários da TV e perceber quando estão te manipulando. O Espírito da batalha já atingiu a comunidade gospel e os evangélicos estão se vestindo com uniformes de guerra, fazem ordem unida e bradam gritos de guerra, tudo isso movidos pela obediência cega aos seus lideres que são comandados pelos Illuminati e assim já estão acostumando seus fiéis com o clima da guerra que se aproxima.`,
+        24: `O Mitraísmo - um dos mais perfeitos disfarces já preparados; Pessoas adoram Mitra sem saber; O espírito da batalha atingiu a comunidade gospel; A marca que permite comprar ou vender - CPF/CNPJ é o precursor da marca da besta; Templo de Salomão foi construído pelos maçons; Tem gente morando em jaulas de animais na China e nos EUA; Raul Seixas falando demais e a nova moda gospel com sexo e erotismo.`,
+        25: `Imagens reais de como será a Nova Ordem Mundial; ACTA, SOPA, PIPA (siglas do controle global); Patente de grãos, remédios, plantas, água e até mesmo o ar.`,
+        26: `Centenas de milhares de objetos voadores identificados que põem em risco nossa existência; Tudo o que a TV faz para esconder de você.`,
+        27: `Fábrica de dinheiro que mantém o falido sistema econômico; A farsa do aquecimento global rendendo milhões aos especuladores Illuminati; Biopirataria legalizada usando os índios para tomar direitos sobre a Amazônia.`,
+        28: `Bolha Imobiliária por um fio - risco de crise no Brasil; O Método Ponzi transformado em fraude oficial do mundo globalizado; Governo respalda com leis e a TV encobre com desinformações.`,
+        29: `Por que o Brasil é a bola da vez na visão dos Senhores do Mundo; Entrevista de jornalista que abriu informações sigilosas sobre os Bilderbergs; Aprenda a entender os noticiários de economia da TV.`,
+        30: `Segredos encobertos por décadas sobre as farsas dos Illuminati com participação da mídia; O método Illuminati da desinformação: A PROPAGANDA.`,
+        31: `Instruções secretas para os "cupichas" dos Illuminati; Domínio Illuminati no Cristianismo - um choque incrível; A escravidão moderna submetida à raça humana.`,
+        32: `Processo alimentar mundial - como era há 50 anos e como é hoje; Modificação genética de plantas e animais; Especulação nas bolsas de valores; Por que o milho é o principal vegetal da atualidade; Os monstros criados por mãos humanas para alimentação.`,
+        33: `A China vista por dentro - contraste entre a imagem exportada e a realidade; Regra de Três (Ação, Reação, Solução) explicada pelo autor do termo; Coloque os óculos dos Illuminati e veja a população como eles veem; Os Direitos Humanos - uma muleta lascada; Redução Populacional como "solução" final.`,
+        34: `Arma apocalíptica transforma pessoas em zumbis; Nova droga divulgada pelas TVs chega aos jovens; Toneladas de peixes mortos em várias partes do mundo; Praga de gafanhotos no Egito e Israel; Praga de aranhas no Brasil; DESEQUILÍBRIO TOTAL (calor e frio extremos).`,
+        35: `Drones - equipamentos que localizam e destroem alvos humanos autonomamente; Missa católica faz louvor explícito a Lúcifer; Saturno/Satanás é adorado pelo Cristianismo; Chip implantado nos EUA para controle da saúde; A verdade oculta por trás dos cosméticos; Estátua do Cristo Redentor com nome inscrito: Mitra; Os Caixões da FEMA em poder da Maçonaria.`,
+        36: `A verdadeira bomba: denúncia de jovem de 29 anos sobre espionagem do governo americano no mundo todo; Nestlé vem a público defender sua intenção de tomar posse do direito da água.`,
+        37: `A realidade Illuminati de comando da humanidade vista em um paralelo como grandes fazendas chamadas países; Carteira digital apresentada pela TV; Status social de famílias ricas; Crise econômica americana escondida pela mídia; Poluição causada pelas grandes indústrias; Porque a música popular brasileira tem piorado a cada dia.`,
+        38: `Movimentos de massas populares (Egito, Grécia, Espanha, EUA, Brasil); Influência de George Soros; Economia do petróleo; Saddan Hussain, Kadaffi e outros assassinados pelo governo das sombras; Envolvimento das 7 maiores empresas petrolíferas em suborno e crime; Danniel Stalin e a redução populacional; Método de condicionamento mental; Venda do direito sobre a água na Europa.`,
+        39: `O Mundo na Beira do Abismo - Agenda Global e planos de redução populacional com as leis, a mídia, a religião e a tecnologia a favor dos Senhores do Mundo.`,
+        40: `Tecnologia contra o ser humano - missão de vigiar, rastrear, localizar, capturar e executar.`,
+        41: `Epidemias e armas letais testadas para contribuírem para a Redução Populacional.`,
+        42: `Bit Coins e o fim do dinheiro; O big Brother se intensificando; Quem realmente destrói o ecossistema; Última manobra para tirar de nós a água; Cidades particulares, refúgio da Elite Local; Lei marcial; Seres humanos usados como cobaias em armas biológicas.`,
+        43: `Albert Pike, Aldous Huxley e George Orwell previram o atual momento; Estado Islâmico; Reencarnação (TV mexicana e Nicolas Cage); Monumento da Geórgia atualizado com cubo enigmático; Homem desesperado liga para rádio e denuncia redução populacional; Pastores evangélicos na maçonaria (Silas Malafaia); Farsa do combustível fóssil.`,
+        44: `Os campeões da filantropia mundial e sua atuação eugênica no cenário mundial.`,
+        45: `Nossas Crianças em Perigo - Sexualização precoce de crianças como estratégia Illuminati; Programas e desenhos nada infantis; Show business infantil oferecido a pedófilos; Os artistas como maquinistas conduzindo multidão de jovens.`,
+        46: `Nova bandeira falsa; Bill Gates vai dar água de privada para crianças da África; Membro da família Rothschild é confrontado na rua; Processo de desumanização; David Rockefeller entrevistado; Redução Populacional.`,
+        47: `Equipamentos de guerra de última geração comprados pelo Brasil para atacar o povo; Monsanto dominou o Paraguai; Falta comida e sobra petróleo na Venezuela.`,
+        48: `América Latina se rendeu aos Senhores do Mundo; Presidentes deram as mãos como garotos propagandas da Nova Ordem Mundial.`,
+        49: `Sistema financeiro e sistema bancário; Água entregue aos Senhores do Mundo em Portugal e na Colômbia; Pastores esquecem as razões espirituais e atacam com a força da lei; Órgão público, Mídia, Governo e Maçons de um lado, o gado do outro.`,
+        50: `Lei da terceirização importará trabalho escravo da China; Economia em formato histórico; Comercial da Nova Ordem Mundial; Fundo de aposentadoria dos correios; Preparativos para redução populacional.`,
+        51: `Ciclovias e taxas sobre bicicletas (emissão de CO2); Hidrômetros pré-pagos; Lei autorizará ricos a comprar as ruas; Irlanda começará a pagar pela água; O melhor amigo do homem torna-se seu mais terrível inimigo; Pedófilos disfarçados de artistas na TV; Família Rothschilds e Napoleão Bonaparte.`,
+        52: `Astana - a maior ofensa ao Criador desde a Torre de Babel; Pirâmide onde líderes religiosos do planeta estão unidos; As 5 perguntas proibidas na Sabesp; Bancos mundiais comprando água; Eugenia falada abertamente.`,
+        53: `Contratos do Governo com empresas que pagam menos da metade pela água; Motos voadoras contra o povo; Quem matou Clodovil?; Pulseiras com chip; Bill Gates investe em vacinas eugênicas.`,
+        54: `"Mulher" da ONU encarregada da fertilidade defende redução populacional; Familiares de Michael Jackson contam verdade sobre seu assassinato; Jim Carrey encarregado de dizer que Donos do Mundo é brincadeira; Super fuzil com correção de trajetória; Mosquito-seringa como arma biológica; Pessoas presas em estádio de futebol (ensaio para redução populacional); Monsanto dominou a Europa.`,
+        55: `Eles existem: Os donos do Mundo (revista Superinteressante); Água no México foi pelo ralo; Rastros químicos; Discurso que custou a vida de um americano; Farsa da ida à Lua; Sistema quer saber quem é quem quando tentarem sair da cidade; O que é a Igreja e o que é o Culto.`,
+        56: `Tecnologia vigia e reconhece pessoas em toda parte do planeta; Coleta de informações pessoais para justificar extermínio.`,
+        57: `Cineasta de "2001 - Uma Odisseia no Espaço" conta sobre produção encomendada pela Nasa; Poder reside nos que obedecem; Só Baal é o Senhor; Acidente do Ônibus espacial - astronautas ainda vivem; Crianças chipadas; Grande depressão; Obsolescência programada.`,
+        58: `Terminator - armadilha na mesa; Agenda Global exposta nos filmes; Redução populacional é a próxima atração; Lei Marcial internacional; Bonecas para homens incentiva pedofilia; Os Simpsons viram o futuro.`,
+        59: `David Rockefeller é dono do Zika Vírus; Igreja Católica e maçonaria; As 10 mais incríveis profecias dos Simpsons; Nasa continua mentindo; Redução populacional virá através de epidemias (Roliúde); Matt Damon abriu o bico; O homem jamais pisou na lua; David Rockefeller morreu, mas ainda respira e fala.`,
+        60: `Armas prontas, testadas e carregadas; Chip obrigatório para transações financeiras; Robôs do governo para redução populacional; Híbridos humanos; Mentiras da Nasa; Máquinas assassinas; A terrível história da Coca-Cola; Profecias dos Simpsons.`,
+        61: `Governo criou, treinou e armou a Al-Qaeda; Ordem pelo Caos; Crie uma igreja e fique livre de impostos; Epidemias e a cura no estádio de futebol; Robôs assassinos; Igrejas Católicas virarão boates; Animais estranhos - engenharia genética mal sucedida.`,
+        62: `Índia - Coca-Cola domina água potável; Animais estranhos; Como combater a Nova Ordem Mundial; Empresas se contextualizam com a marca da besta; Nasa deixa escapar falha no chromakey; Pastor vai ao inferno; Silvio Santos, Van Damme e David Rockefeller; Walmart já aceita a marca da besta.`,
+        63: `Lei considera a empresa como pessoa (mais privilégios que humanos); Governo não autoriza dessalinização de água do mar para favorecer empresas internacionais; Aquífero Guarani já está sendo explorado.`,
+        64: `Revolução 4.0; Novo espião invisível que extrai energia do ar; "Temos que reduzir a população já"; Vão regulamentar os rios; Pesquisador afirma que a Terra é plana; Suécia vai negociar sem dinheiro de papel; Explosão de escândalos no Vaticano; Maior templo maçom do mundo.`,
+        65: `Agenda Global e planos da Elite dominante em favor da Nova Ordem Mundial.`,
+        66: `Transformação social anunciada de forma escancarada; Venezuela hoje é o retrato do Brasil de amanhã; Verdade sobre Rússia e EUA; As 10 metas dos Illuminati para 2017; Banqueiros internacionais são os culpados; Superpopulação é mito.`
+      };
+      const descriptionBox = document.getElementById("video-description");
+      const descriptionBody = document.getElementById("video-description-body");
       const player = document.getElementById("player");
       const title = document.getElementById("current-title");
       const meta = document.getElementById("current-meta");
@@ -574,6 +657,7 @@
         meta.textContent = `${index + 1} de ${videos.length} vídeos${video.duration ? ` · ${video.duration}` : ""}`;
         player.src = `https://archive.org/download/${ITEM_ID}/${encodeURIComponent(video.file.name)}`;
         player.load();
+        renderDescription(video.description);
         updateCurrent();
 
         if (mobileLayout.matches) {
@@ -592,6 +676,30 @@
             meta.textContent = "Não foi possível iniciar a reprodução. Tente novamente no player.";
           });
         }
+      }
+
+      // Mostra os tópicos do vídeo atual abaixo da descrição padrão (que nunca muda).
+      function renderDescription(text) {
+        descriptionBody.replaceChildren();
+        if (!text) {
+          descriptionBox.hidden = true;
+          return;
+        }
+        const topics = text.split(/;\s+/).map(topic => topic.trim()).filter(Boolean);
+        if (topics.length > 1) {
+          const ul = document.createElement("ul");
+          for (const topic of topics) {
+            const li = document.createElement("li");
+            li.textContent = topic.replace(/\.$/, "");
+            ul.append(li);
+          }
+          descriptionBody.append(ul);
+        } else {
+          const p = document.createElement("p");
+          p.textContent = text;
+          descriptionBody.append(p);
+        }
+        descriptionBox.hidden = false;
       }
 
       function showVideoError() {
@@ -620,12 +728,15 @@
           videos = chooseVideoFiles(data.files).map(({ number, file }) => {
             const padded = String(number).padStart(2, "0");
             const title = `Prepare-se ${padded}`;
+            const description = DESCRIPTIONS[number] || "";
             return {
               number,
               file,
               title,
+              description,
               duration: formatDuration(file.length),
-              searchText: normalize(`${title} dvd prepare-se ${padded} ${number} verdade oculta`)
+              // A busca também encontra palavras dos tópicos (ex.: "FEMA", "vacina").
+              searchText: normalize(`${title} dvd prepare-se ${padded} ${number} verdade oculta ${description}`)
             };
           });
 
