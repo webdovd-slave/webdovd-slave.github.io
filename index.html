@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- viewport-fit=cover libera env(safe-area-inset-*) para o app instalado no iPhone -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f0f0f">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,8 +39,9 @@
       display: flex;
       align-items: center;
       gap: 32px;
-      height: 64px;
-      padding: 0 5%;
+      /* Reserva a área da barra de status/notch (status bar "black-translucent" no iOS) */
+      height: calc(64px + env(safe-area-inset-top, 0px));
+      padding: env(safe-area-inset-top, 0px) max(5%, env(safe-area-inset-right, 0px)) 0 max(5%, env(safe-area-inset-left, 0px));
       background: #0f0f0f;
       border-bottom: 1px solid #222;
     }
@@ -120,6 +122,8 @@
       aspect-ratio: 16 / 9;
       background: #050505;
       border-radius: 12px;
+      /* Ao rolar até o player, não deixa ele ficar escondido sob a barra fixa do topo */
+      scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
     }
 
     .player-info { padding-top: 18px; }
@@ -156,7 +160,8 @@
       white-space: nowrap;
     }
 
-    .archive-link:hover, .queue-controls button:hover { background: #393939; }
+    .archive-link:hover, .queue-controls button:hover:not(:disabled) { background: #393939; }
+    .queue-controls button:disabled { opacity: .4; cursor: default; }
     .description {
       padding: 14px 16px;
       color: #ddd;
@@ -205,6 +210,8 @@
     }
 
     .video-item:hover, .video-item[aria-current="true"] { background: #292929; }
+    /* display: grid sobrescreveria o atributo hidden usado pela busca */
+    .video-item[hidden], .message[hidden] { display: none; }
 
     .thumbnail {
       position: relative;
@@ -314,7 +321,11 @@
     }
 
     @media (max-width: 760px) {
-      .topbar { height: 58px; gap: 14px; padding: 0 16px; }
+      .topbar {
+        height: calc(58px + env(safe-area-inset-top, 0px));
+        gap: 14px;
+        padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
+      }
       .brand { font-size: 0; }
       .brand-mark { width: 34px; height: 24px; }
       .topbar-spacer { display: none; }
@@ -340,9 +351,9 @@
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="#" aria-label="Prepare-se, início">
+    <a class="brand" href="./" aria-label="Prepare-se, início">
       <span class="brand-mark" aria-hidden="true">
-        <img src="https://upload.wikimedia.org/wikipedia/commons/c/c0/Biohazard_symbol.svg" alt="">
+        <img src="icons/biohazard.svg" alt="">
       </span>
       Prepare-se
     </a>
@@ -364,10 +375,11 @@
         </video>
         <div class="player-info">
           <h1 id="current-title">Carregando coleção...</h1>
-          <div class="meta" id="current-meta">Conectando ao Internet Archive</div>
+          <!-- Região de status anunciada por leitores de tela (antes era a lista inteira) -->
+          <div class="meta" id="current-meta" role="status" aria-live="polite">Conectando ao Internet Archive</div>
           <div class="channel-row">
             <div class="channel-avatar" aria-hidden="true">
-              <img src="https://upload.wikimedia.org/wikipedia/commons/c/c0/Biohazard_symbol.svg" alt="">
+              <img src="icons/biohazard.svg" alt="">
             </div>
             <div>
               <div class="channel-name">Verdade Oculta — Prepare-se</div>
@@ -393,8 +405,8 @@
             <label class="autoplay"><input id="autoplay" type="checkbox" checked> Reprodução automática</label>
           </div>
         </div>
-        <div class="video-list" id="video-list" aria-live="polite">
-          <div class="message" id="loading-message">Carregando os vídeos da coleção...</div>
+        <div class="video-list" id="video-list">
+          <div class="message" id="list-message" role="status" aria-live="polite">Carregando os vídeos da coleção...</div>
         </div>
       </aside>
     </div>
@@ -405,15 +417,23 @@
       const ITEM_ID = "dvds-verdade-oculta-prepare-se-rubens-sodre-colecao-completa";
       const ITEM_URL = `https://archive.org/details/${ITEM_ID}`;
       const API_URL = `https://archive.org/metadata/${ITEM_ID}`;
+      const EXPECTED_COUNT = 66;
       const player = document.getElementById("player");
       const title = document.getElementById("current-title");
       const meta = document.getElementById("current-meta");
       const list = document.getElementById("video-list");
+      const listMessage = document.getElementById("list-message");
       const count = document.getElementById("queue-count");
       const search = document.getElementById("search-input");
       const autoplay = document.getElementById("autoplay");
+      const previousButton = document.getElementById("previous-button");
+      const nextButton = document.getElementById("next-button");
+      const mobileLayout = window.matchMedia("(max-width: 760px)");
       let videos = [];
       let currentIndex = -1;
+
+      // O link usa a mesma constante do restante do código, evitando URLs divergentes.
+      document.getElementById("archive-link").href = ITEM_URL;
 
       function formatDuration(seconds) {
         const total = Math.floor(Number(seconds));
@@ -426,6 +446,11 @@
           : `${minutes}:${String(remainder).padStart(2, "0")}`;
       }
 
+      // Minúsculas e sem acentos, para a busca não depender de maiúsculas nem de acentuação.
+      function normalize(text) {
+        return text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLocaleLowerCase("pt-BR");
+      }
+
       function chooseVideoFiles(files) {
         const byNumber = new Map();
         for (const file of files) {
@@ -433,7 +458,7 @@
           if (!match) continue;
 
           const number = Number(match[1]);
-          if (number < 1 || number > 66) continue;
+          if (number < 1 || number > EXPECTED_COUNT) continue;
           const candidate = { number, file };
           const existing = byNumber.get(number);
           const isIaDerivative = Boolean(match[2]);
@@ -453,34 +478,30 @@
       }
 
       function showMessage(message, isError) {
-        list.replaceChildren();
-        const notice = document.createElement("div");
-        notice.className = isError ? "message error" : "message";
-        notice.textContent = message;
-        list.append(notice);
+        listMessage.className = isError ? "message error" : "message";
+        listMessage.textContent = message;
+        listMessage.hidden = false;
       }
 
-      function renderList() {
-        const query = search.value.trim().toLocaleLowerCase("pt-BR");
-        const filtered = videos.filter(video => video.title.toLocaleLowerCase("pt-BR").includes(query));
-        list.replaceChildren();
+      function hideMessage() {
+        listMessage.hidden = true;
+        listMessage.textContent = "";
+      }
 
-        if (filtered.length === 0) {
-          showMessage(query ? "Nenhum vídeo encontrado para essa busca." : "Não há vídeos para exibir.", false);
-          return;
-        }
-
-        for (const video of filtered) {
+      // Cria os botões da lista UMA vez. Antes a lista era apagada e recriada a cada
+      // vídeo escolhido e a cada tecla da busca, o que tirava o foco do teclado.
+      function buildList() {
+        const fragment = document.createDocumentFragment();
+        videos.forEach((video, index) => {
           const button = document.createElement("button");
           button.type = "button";
           button.className = "video-item";
-          button.setAttribute("aria-current", String(videos.indexOf(video) === currentIndex));
+          button.setAttribute("aria-current", "false");
 
           const thumbnail = document.createElement("span");
           thumbnail.className = "thumbnail";
           thumbnail.setAttribute("aria-hidden", "true");
-          const hue = (videos.indexOf(video) * 47 + 12) % 360;
-          thumbnail.style.setProperty("--poster-hue", `${hue}`);
+          thumbnail.style.setProperty("--poster-hue", `${(index * 47 + 12) % 360}`);
           const kicker = document.createElement("span");
           kicker.className = "poster-kicker";
           kicker.textContent = "Verdade Oculta · Prepare-se";
@@ -489,13 +510,12 @@
           posterTitle.textContent = video.title;
           const playMark = document.createElement("span");
           playMark.className = "poster-play";
-          playMark.setAttribute("aria-hidden", "true");
           playMark.textContent = "▶";
           thumbnail.append(kicker, posterTitle, playMark);
           if (video.duration) {
             const duration = document.createElement("span");
             duration.className = "thumbnail-duration";
-            duration.textContent = formatDuration(video.duration);
+            duration.textContent = video.duration;
             thumbnail.append(duration);
           }
 
@@ -509,22 +529,66 @@
           subtitle.textContent = "Verdade Oculta — Prepare-se";
           copy.append(videoTitle, subtitle);
           button.append(thumbnail, copy);
-          button.addEventListener("click", () => selectVideo(videos.indexOf(video), true));
-          list.append(button);
+          button.addEventListener("click", () => selectVideo(index, true, true));
+
+          video.element = button;
+          fragment.append(button);
+        });
+        list.append(fragment);
+      }
+
+      // A busca agora só esconde/mostra itens. Aceita "DVD", número com ou sem zero
+      // ("5" ou "05") e ignora acentos. Número puro busca o vídeo exato (antes "1"
+      // trazia 01, 10–19, 21, 31...).
+      function filterList() {
+        const query = normalize(search.value.trim());
+        const onlyNumber = /^\d+$/.test(query);
+        let visible = 0;
+        for (const video of videos) {
+          const matches = !query || (onlyNumber ? video.number === Number(query) : video.searchText.includes(query));
+          video.element.hidden = !matches;
+          if (matches) visible++;
+        }
+        if (visible === 0) {
+          showMessage(query ? "Nenhum vídeo encontrado para essa busca." : "Não há vídeos para exibir.", false);
+        } else {
+          hideMessage();
         }
       }
 
-      function selectVideo(index, shouldPlay) {
+      function updateCurrent() {
+        videos.forEach((video, index) => {
+          video.element.setAttribute("aria-current", String(index === currentIndex));
+        });
+        // Desabilita Anterior/Próximo nas pontas da lista.
+        previousButton.disabled = currentIndex <= 0;
+        nextButton.disabled = currentIndex >= videos.length - 1;
+      }
+
+      // fromList: o clique veio de um item da lista.
+      function selectVideo(index, shouldPlay, fromList = false) {
         if (index < 0 || index >= videos.length) return;
         currentIndex = index;
         const video = videos[index];
         title.textContent = video.title;
-        meta.textContent = `${index + 1} de ${videos.length} vídeos${video.duration ? ` · ${formatDuration(video.duration)}` : ""}`;
+        meta.textContent = `${index + 1} de ${videos.length} vídeos${video.duration ? ` · ${video.duration}` : ""}`;
         player.src = `https://archive.org/download/${ITEM_ID}/${encodeURIComponent(video.file.name)}`;
         player.load();
-        renderList();
+        updateCurrent();
+
+        if (mobileLayout.matches) {
+          // No celular a lista fica abaixo do player: rola até o player para o usuário ver o vídeo começar.
+          if (fromList) player.scrollIntoView({ behavior: "smooth", block: "start" });
+        } else if (!video.element.hidden) {
+          // No desktop a lista tem rolagem própria: mantém o item atual visível (ex.: reprodução automática).
+          video.element.scrollIntoView({ block: "nearest" });
+        }
+
         if (shouldPlay) {
-          player.play().catch(() => {
+          player.play().catch(error => {
+            // AbortError = a reprodução foi interrompida porque outro vídeo foi escolhido
+            // logo em seguida. Não é falha; antes isso mostrava um erro falso.
+            if (error.name === "AbortError" || videos[currentIndex] !== video) return;
             meta.textContent = "Não foi possível iniciar a reprodução. Tente novamente no player.";
           });
         }
@@ -535,10 +599,12 @@
         meta.textContent = "Não foi possível carregar este vídeo. Tente novamente ou abra a coleção no Archive.org.";
       }
 
+      previousButton.disabled = true;
+      nextButton.disabled = true;
       document.getElementById("search-form").addEventListener("submit", event => event.preventDefault());
-      search.addEventListener("input", renderList);
-      document.getElementById("previous-button").addEventListener("click", () => selectVideo(currentIndex - 1, true));
-      document.getElementById("next-button").addEventListener("click", () => selectVideo(currentIndex + 1, true));
+      search.addEventListener("input", filterList);
+      previousButton.addEventListener("click", () => selectVideo(currentIndex - 1, true));
+      nextButton.addEventListener("click", () => selectVideo(currentIndex + 1, true));
       player.addEventListener("ended", () => {
         if (autoplay.checked && currentIndex < videos.length - 1) selectVideo(currentIndex + 1, true);
       });
@@ -551,18 +617,30 @@
         })
         .then(data => {
           if (!Array.isArray(data.files)) throw new Error("A resposta do Archive.org não contém a lista de arquivos.");
-          videos = chooseVideoFiles(data.files).map(({ number, file }) => ({
-            number,
-            file,
-            title: `Prepare-se ${String(number).padStart(2, "0")}`,
-            duration: file.length
-          }));
+          videos = chooseVideoFiles(data.files).map(({ number, file }) => {
+            const padded = String(number).padStart(2, "0");
+            const title = `Prepare-se ${padded}`;
+            return {
+              number,
+              file,
+              title,
+              duration: formatDuration(file.length),
+              searchText: normalize(`${title} dvd prepare-se ${padded} ${number} verdade oculta`)
+            };
+          });
 
-          if (videos.length !== 66) {
-            throw new Error(`A coleção retornou ${videos.length} de 66 vídeos esperados.`);
+          // Antes a página inteira falhava se viesse qualquer número diferente de 66.
+          // Agora só falha se não vier nenhum vídeo; se faltar algum, mostra os que vieram.
+          if (videos.length === 0) throw new Error("Nenhum vídeo encontrado na coleção.");
+          if (videos.length < EXPECTED_COUNT) {
+            console.warn(`A coleção retornou ${videos.length} de ${EXPECTED_COUNT} vídeos esperados.`);
+            count.textContent = `${videos.length} de ${EXPECTED_COUNT} vídeos`;
+          } else {
+            count.textContent = `${videos.length} vídeos`;
           }
 
-          count.textContent = `${videos.length} vídeos`;
+          hideMessage();
+          buildList();
           selectVideo(0, false);
         })
         .catch(error => {
